@@ -14,7 +14,7 @@ export default {
       let body; try { body = await request.json(); } catch { return json({ error: 'Invalid request.' }, 400); }
       if (typeof body.password !== 'string' || !constantTimeEqual(body.password, env.DASHBOARD_PASSWORD)) return json({ error: 'Incorrect password. Try again.' }, 401);
       const token = await makeSession(env.SESSION_SECRET);
-      return json({ ok: true }, 200, { 'Set-Cookie': \`budget_session=\${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800\` });
+      return json({ ok: true }, 200, { 'Set-Cookie': `budget_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800` });
     }
     if (url.pathname === '/api/logout' && request.method === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': 'budget_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0' });
     if (url.pathname === '/api/dashboard' && request.method === 'GET') {
@@ -46,19 +46,19 @@ export default {
 function constantTimeEqual(a, b) { if (a.length !== b.length) return false; let out = 0; for (let i=0;i<a.length;i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i); return out === 0; }
 function b64url(bytes) { let s=''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 async function sign(value, secret) { const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']); return b64url(new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(value)))); }
-async function makeSession(secret) { const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Math.floor(Date.now()/1000)+604800}))); return \`\${payload}.\${await sign(payload,secret)}\`; }
+async function makeSession(secret) { const payload=b64url(new TextEncoder().encode(JSON.stringify({exp:Math.floor(Date.now()/1000)+604800}))); return `${payload}.${await sign(payload,secret)}`; }
 async function verifySession(token, secret) { try { const [payload,signature]=token.split('.'); if(!payload||!signature||!constantTimeEqual(signature,await sign(payload,secret)))return false; const decoded=atob(payload.replace(/-/g,'+').replace(/_/g,'/')); const data=JSON.parse(decodeURIComponent(Array.from(decoded,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))); return Number(data.exp)>Math.floor(Date.now()/1000); } catch { return false; } }
 
 async function queryAll(token, dataSourceId) {
   let results = [], cursor;
   do {
-    const response = await fetch(\`https://api.notion.com/v1/data_sources/\${dataSourceId}/query\`, {
+    const response = await fetch(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {
       method: 'POST',
-      headers: { Authorization: \`Bearer \${token}\`, 'Notion-Version': VERSION, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Notion-Version': VERSION, 'Content-Type': 'application/json' },
       body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) })
     });
     const body = await response.json();
-    if (!response.ok) throw new Error(body.message || \`Notion API returned \${response.status}.\`);
+    if (!response.ok) throw new Error(body.message || `Notion API returned ${response.status}.`);
     results.push(...(body.results || [])); cursor = body.has_more ? body.next_cursor : null;
   } while (cursor);
   return results;
