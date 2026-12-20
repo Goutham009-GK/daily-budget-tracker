@@ -23,3 +23,8 @@ function showConnect(){setConnection(false);$('notice').classList.remove('hidden
 $('refreshBtn').addEventListener('click',load);monthInput.addEventListener('change',load);
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('passwordInput').value;$('loginError').textContent='Checking…';try{const r=await fetch(`${API_BASE}/api/auth`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password}),credentials:'same-origin'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Unable to sign in');$('passwordInput').value='';await load();}catch(err){$('loginError').textContent=err.message;}});$('typeFilter').addEventListener('change',renderTransactions);if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 if(location.protocol==='file:'){showConnect();}else{load();}
+
+const themeToggle=$('themeToggle');
+function applyTheme(theme){document.body.classList.toggle('dark',theme==='dark');if(themeToggle){themeToggle.textContent=theme==='dark'?'☀':'☾';themeToggle.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#0d1422':'#101b2d';}
+const initialTheme=localStorage.getItem('budget-theme')||'light';applyTheme(initialTheme);
+themeToggle?.addEventListener('click',()=>{const next=document.body.classList.contains('dark')?'light':'dark';localStorage.setItem('budget-theme',next);applyTheme(next);});
