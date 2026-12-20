@@ -1,0 +1,10 @@
+name = "daily-budget-tracker"
+main = "worker/index.js"
+compatibility_date = "2026-12-20"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Notion data-source IDs are identifiers, not secrets. The integration token
+# must be added with: npx wrangler secret put NOTION_TOKEN
