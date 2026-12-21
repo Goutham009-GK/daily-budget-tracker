@@ -35,9 +35,10 @@
       </section>
       <section class="panel transactions-panel">
         <div class="panel-title transaction-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>Recent transactions</h2></div><div class="filters"><select id="typeFilter" aria-label="Filter transaction type"><option value="all">All activity</option><option value="Expense">Expenses</option><option value="Income">Income</option><option value="Transfer">Transfers</option><option value="Refund">Refunds</option><option value="Needs review">Needs review</option></select></div></div>
-        <div class="table-wrap"><table><thead><tr><th>TRANSACTION</th><th>DATE</th><th>CATEGORY</th><th>PAYMENT</th><th>STATUS</th><th class="amount-col">AMOUNT</th></tr></thead><tbody id="transactionRows"><tr><td colspan="6" class="empty-cell">Transactions from Notion will appear here.</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>TRANSACTION</th><th>DATE</th><th>CATEGORY</th><th>PAYMENT</th><th>STATUS</th><th class="amount-col">AMOUNT</th><th>ACTION</th></tr></thead><tbody id="transactionRows"><tr><td colspan="6" class="empty-cell">Transactions from Notion will appear here.</td></tr></tbody></table></div>
         <div class="table-footer"><span id="transactionMeta">No transactions loaded</span><a href="https://www.notion.so" target="_blank" rel="noreferrer">Open Notion ↗</a></div>
       </section>
+      <div id="transactionModal" class="transaction-modal hidden" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle"><section class="transaction-modal-card"><header class="transaction-modal-header"><div><p class="eyebrow">TRANSACTION</p><h2 id="transactionModalTitle">Transaction details</h2></div><button id="transactionModalClose" class="icon-btn" type="button" aria-label="Close">×</button></header><div id="transactionModalContent"></div></section></div>
       <footer><span>DAILY BUDGET · PRIVATE BY DESIGN</span><span id="lastUpdated">Not synced yet</span></footer>
     </main>
   </div>
