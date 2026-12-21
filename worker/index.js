@@ -38,6 +38,8 @@ export default {
         return json({ error: error.message || 'Unable to read Notion data.' }, 502);
       }
     }
+
+    if (url.pathname.startsWith('/api/transactions/')) return handleTransactionRequest(request, env, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     return env.ASSETS.fetch(request);
   }
@@ -82,3 +84,135 @@ function mapTransaction(page) {
 function mapCategory(page) { const p=page.properties||{}; return { name:value(p.Category), type:value(p.Type), active:!!value(p.Active), defaultBudget:Number(value(p['Default Monthly Budget'])||0) }; }
 function mapBudget(page) { const p=page.properties||{}; return { name:value(p['Budget Entry']), month:value(p.Month), category:value(p.Category), amount:Number(value(p['Budget Amount'])||0), notes:value(p.Notes)||'' }; }
 function json(data, status=200, extra={}) { return new Response(JSON.stringify(data), { status, headers: { 'Content-Type':'application/json; charset=utf-8', 'Access-Control-Allow-Origin':'*', 'X-Content-Type-Options':'nosniff', ...extra } }); }
+
+
+const TRANSACTION_OPTIONS = {
+  directions: ['Income', 'Expense', 'Transfer', 'Refund'],
+  categories: ['Food', 'Transport', 'Shopping', 'Bills', 'Rent', 'Salary', 'Family', 'Health', 'Entertainment', 'Other'],
+  paymentMethods: ['UPI', 'Bank Account', 'Credit Card', 'Cash', 'Wallet', 'Other']
+};
+
+async function handleTransactionRequest(request, env, url) {
+  if (!env.NOTION_TOKEN || !env.DASHBOARD_PASSWORD || !env.SESSION_SECRET) {
+    return json({ error: 'Dashboard service is not fully configured.' }, 503);
+  }
+  const cookie = request.headers.get('Cookie') || '';
+  const session = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('budget_session='))?.slice('budget_session='.length);
+  if (!session || !(await verifySession(session, env.SESSION_SECRET))) {
+    return json({ error: 'Authentication required.' }, 401);
+  }
+
+  const match = url.pathname.match(/^\/api\/transactions\/([0-9a-f-]{36})(?:\/(approve|ignore))?$/i);
+  if (!match) return json({ error: 'Invalid transaction URL.' }, 400);
+  const pageId = match[1];
+  const action = match[2] || '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pageId)) {
+    return json({ error: 'Invalid transaction ID.' }, 400);
+  }
+
+  if (action && request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  if (!action && !['PATCH', 'DELETE'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
+
+  try {
+    const page = await notionRequest(env.NOTION_TOKEN, `/pages/${pageId}`);
+    const parentId = page.parent?.data_source_id || page.parent?.database_id || '';
+    if (parentId.replace(/-/g, '') !== DATA_SOURCES.transactions.replace(/-/g, '')) {
+      return json({ error: 'This record is not a transaction in the configured ledger.' }, 404);
+    }
+    if (page.in_trash || page.archived) return json({ error: 'This transaction is already deleted.' }, 404);
+
+    if (action) {
+      const currentStatus = page.properties?.['Review Status']?.select?.name || 'Needs review';
+      if (currentStatus !== 'Needs review') {
+        return json({ error: 'Only transactions marked Needs review can be approved or ignored.' }, 409);
+      }
+      const status = action === 'approve' ? 'Approved' : 'Ignored';
+      await notionRequest(env.NOTION_TOKEN, `/pages/${pageId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ properties: { 'Review Status': { select: { name: status } } } })
+      });
+      return json({ ok: true, status });
+    }
+
+    if (request.method === 'DELETE') {
+      await notionRequest(env.NOTION_TOKEN, `/pages/${pageId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ in_trash: true })
+      });
+      return json({ ok: true, deleted: true });
+    }
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'Invalid JSON request.' }, 400); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid transaction details.' }, 400);
+    const properties = {};
+    const has = key => Object.prototype.hasOwnProperty.call(body, key);
+    const textValue = (key, property, max, title = false) => {
+      if (!has(key)) return null;
+      if (typeof body[key] !== 'string' || body[key].trim().length > max || (title && !body[key].trim())) {
+        throw new Error(`${key} is invalid.`);
+      }
+      const content = body[key].trim();
+      properties[property] = title
+        ? { title: content ? [{ text: { content } }] : [] }
+        : { rich_text: content ? [{ text: { content } }] : [] };
+      return true;
+    };
+    textValue('name', 'Transaction', 200, true);
+    textValue('merchant', 'Merchant', 200);
+    textValue('notes', 'Notes', 2000);
+
+    if (has('amount')) {
+      const amount = Number(body.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) throw new Error('Amount must be greater than zero and within the supported range.');
+      properties.Amount = { number: amount };
+    }
+    if (has('date')) {
+      const dateParts = typeof body.date === 'string' ? body.date.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+      const parsedDate = dateParts ? new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3]))) : null;
+      if (!dateParts || parsedDate.getUTCFullYear() !== Number(dateParts[1]) || parsedDate.getUTCMonth() + 1 !== Number(dateParts[2]) || parsedDate.getUTCDate() !== Number(dateParts[3])) {
+        throw new Error('Date must be a valid YYYY-MM-DD date.');
+      }
+      properties.Date = { date: { start: body.date } };
+    }
+    if (has('direction')) {
+      if (!TRANSACTION_OPTIONS.directions.includes(body.direction)) throw new Error('Select a valid transaction direction.');
+      properties.Direction = { select: { name: body.direction } };
+    }
+    if (has('category')) {
+      if (!TRANSACTION_OPTIONS.categories.includes(body.category)) throw new Error('Select a valid category.');
+      properties.Category = { select: { name: body.category } };
+    }
+    if (has('paymentMethod')) {
+      if (!TRANSACTION_OPTIONS.paymentMethods.includes(body.paymentMethod)) throw new Error('Select a valid payment method.');
+      properties['Payment Method'] = { select: { name: body.paymentMethod } };
+    }
+    if (!Object.keys(properties).length) return json({ error: 'No editable transaction fields were supplied.' }, 400);
+
+    await notionRequest(env.NOTION_TOKEN, `/pages/${pageId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ properties })
+    });
+    return json({ ok: true, updated: Object.keys(properties).length });
+  } catch (error) {
+    const message = error.message || 'Unable to update the transaction.';
+    const status = /invalid|must be|select a valid|no editable/i.test(message) ? 400 : 502;
+    return json({ error: message }, status);
+  }
+}
+
+async function notionRequest(token, path, options = {}) {
+  const response = await fetch(`https://api.notion.com/v1${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Notion-Version': VERSION,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  let body = {};
+  try { body = await response.json(); } catch {}
+  if (!response.ok) throw new Error(body.message || `Notion API returned ${response.status}.`);
+  return body;
+}

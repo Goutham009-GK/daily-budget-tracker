@@ -5,3 +5,37 @@
 /* User-selectable dark theme */
 body.dark{color-scheme:dark;--ink:#e7edf7;--muted:#a0aec2;--line:#344258;--paper:#0d1422;--white:#172235;--green-soft:#153d34;--red-soft:#482a2d;--amber-soft:#46371e;--shadow:0 8px 28px rgba(0,0,0,.22)}
 body.dark .topbar{border-color:#29364a}body.dark .brand{color:var(--ink)}body.dark .brand small{color:#9aa9bd}body.dark .icon-btn{background:#202d42;color:#f1d28a;border-color:#3a4960}body.dark .month-picker{background:#172235;border-color:#344258}body.dark .month-picker input{color:var(--ink)}body.dark .notice{background:#352b1c;border-color:#66502a;color:#f2d9a3}body.dark .notice p{color:#c9b17e}body.dark .notice-icon{background:#594522}body.dark .metric-card,body.dark .panel,body.dark .login-panel{border-color:#29364a}body.dark .balance-card{background:#263b5c;border-color:#263b5c}body.dark .metric-head,body.dark .metric-card small{color:#aab7ca}body.dark .balance-card .metric-head,body.dark .balance-card small{color:#d0d9e6}body.dark .bar-track,body.dark .budget-row-track{background:#2b394e}body.dark thead{background:#111c2d}body.dark th{color:#9aa9bd}body.dark td{border-color:#29364a;color:#b9c5d6}body.dark td:first-child,body.dark td.amount-col{color:var(--ink)}body.dark .filters select,body.dark .login-panel input{background:#101a2a;border-color:#344258;color:var(--ink)}body.dark .pill{background:#29364a;color:#c1ccdc}body.dark .pill.approved{background:#153d34;color:#70d7b5}body.dark .pill.review{background:#46371e;color:#f0c36c}body.dark .table-footer{border-color:#29364a;color:#9aa9bd}body.dark .table-footer a{color:#b9c8dc}body.dark .empty-state,body.dark .empty-cell{color:#94a3b8!important}body.dark .login-panel button{background:#31496c}body.dark footer{color:#8291a6}
+
+
+/* Phase 1 transaction management */
+.row-action{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:6px 10px;font-size:10px;font-weight:700;cursor:pointer}
+.row-action:hover{background:var(--paper)}
+.transaction-modal{position:fixed;inset:0;z-index:50;background:rgba(8,15,27,.58);display:grid;place-items:center;padding:18px;overflow-y:auto}
+.transaction-modal.hidden{display:none}
+.transaction-modal-card{width:min(620px,100%);max-height:min(90vh,850px);overflow-y:auto;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 22px 80px rgba(0,0,0,.25)}
+.transaction-modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.transaction-modal-header h2{font-size:19px;margin:0}
+.transaction-modal-header .eyebrow{margin-bottom:5px}
+.transaction-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.detail-field{padding:12px;border:1px solid var(--line);border-radius:11px;min-width:0}
+.detail-field span,.detail-notes>span{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.detail-field b{font-size:12px;overflow-wrap:anywhere}
+.detail-notes{margin-top:13px;padding:12px;border:1px solid var(--line);border-radius:11px}
+.detail-notes p{font-size:12px;line-height:1.5;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.source-link{display:inline-block;margin-top:13px;color:var(--blue);font-size:11px;font-weight:700;text-decoration:none}
+.modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.modal-actions button{border:0;border-radius:9px;padding:10px 14px;font-size:11px;font-weight:750;cursor:pointer}
+.modal-actions button:disabled{opacity:.55;cursor:wait}
+.primary-action{background:var(--navy);color:#fff}
+.secondary-action{background:var(--paper);color:var(--ink);border:1px solid var(--line)!important}
+.danger-action{background:var(--red-soft);color:#c34f49}
+.transaction-edit-form>label,.edit-form-grid label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:10px;font-weight:700;margin-bottom:13px}
+.transaction-edit-form input,.transaction-edit-form select,.transaction-edit-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);padding:10px;font:inherit;font-size:12px;outline:none}
+.transaction-edit-form textarea{resize:vertical}
+.edit-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.modal-error{color:#d65f58;font-size:11px;margin:8px 0}
+body.dark .row-action{border-color:#344258;color:var(--ink)}
+body.dark .row-action:hover{background:#26354b}
+body.dark .transaction-modal-card{border-color:#344258}
+body.dark .primary-action{background:#31496c}
+@media(max-width:520px){.transaction-modal{padding:9px;align-items:end}.transaction-modal-card{padding:17px;border-radius:17px 17px 10px 10px;max-height:88vh}.transaction-detail-grid,.edit-form-grid{grid-template-columns:1fr 1fr}.modal-actions button{flex:1}}

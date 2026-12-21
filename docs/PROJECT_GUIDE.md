@@ -50,7 +50,7 @@ The Gmail automation and the dashboard are separate parts of the workflow:
 - `POST /api/logout`: clears the session cookie.
 - `GET /api/dashboard?month=YYYY-MM`: validates the session, queries all three Notion data sources and returns the selected month's data.
 - Notion pagination is handled by the Worker.
-- The dashboard API is currently read-only. It does not create, edit, approve or delete transactions.
+- The dashboard API reads Notion and supports authenticated transaction review actions: approve, ignore, edit supported transaction properties, and move a transaction to Notion trash.
 
 ### Gmail automation
 
@@ -168,9 +168,21 @@ A successful health response only confirms that the Worker is responding. It doe
 - The Worker currently exposes a read-only dashboard API; it does not expose Notion write operations to the browser.
 - Review Cloudflare access controls and logs before sharing the Worker URL with anyone else.
 
-## 9. Known gaps / next development work
+## 9. Phase 1 — transaction management
 
-1. **In-app review workflow:** approve, reject/ignore, and correct a transaction from the dashboard. This is not implemented yet; review status changes currently need to be made in Notion.
+Implemented in the Phase 1 branch:
+- Open a transaction detail view from the activity table.
+- Approve or ignore transactions whose status is `Needs review`.
+- Edit transaction name, amount, date, direction, category, payment method, merchant and notes.
+- Delete a transaction after an explicit browser confirmation; deletion moves the Notion page to trash (`in_trash: true`).
+- All write routes validate the signed session, verify the page belongs to the configured Transactions data source, and validate editable values server-side. The Notion token remains in the Worker.
+- The dashboard refreshes from Notion after a successful action; summary calculations continue to count only `Approved` transactions.
+
+The Worker exposes `POST /api/transactions/:id/approve`, `POST /api/transactions/:id/ignore`, `PATCH /api/transactions/:id` and `DELETE /api/transactions/:id`. Only `Needs review` records can be approved or ignored. The Gmail automation is unchanged.
+
+## 10. Known gaps / next development work
+
+1. **Manual transaction entry:** add cash and transactions that have no email notification.
 2. **Manual transaction entry:** add cash and transactions that have no email notification.
 3. **Historical backfill:** safely import older transaction emails with duplicate checks. Do not assume this has been completed.
 4. **Sync report visibility:** show the last successful Gmail sync, added count, review count, duplicates skipped and failures in a dedicated status area.
@@ -178,7 +190,7 @@ A successful health response only confirms that the Worker is responding. It doe
 6. **Security hardening:** tighten the Worker response CORS policy for the same-origin deployment and review rate limiting / access restrictions.
 7. **Automated tests:** cover transaction deduplication, refunds, transfers, month boundaries and dashboard calculations.
 
-## 10. Repository layout
+## 11. Repository layout
 
 - `worker/index.js`: Cloudflare Worker, authentication and Notion read API.
 - `public/index.html`: dashboard structure.

@@ -10,7 +10,7 @@ A private, mobile-first Progressive Web App (PWA) dashboard that reads personal 
 - [x] Production secrets configured in Cloudflare (never store secret values in this repository).
 - [x] Daily Gmail + Budget Sync automation configured for 10:00 AM Asia/Kolkata.
 - [x] Source transaction emails are marked read only after a successful Notion save or verified duplicate match.
-- [ ] In-app transaction approval/edit workflow.
+- [x] In-app transaction details, approval, ignore, edit and confirmed delete workflow.
 - [ ] Manual transaction entry.
 - [ ] Historical Gmail backfill.
 - [ ] Dashboard-visible sync history and budget alerts.
@@ -63,4 +63,4 @@ The Worker serves the PWA and calls Notion using API version `2025-09-03`. See t
 - Notion credentials remain in Cloudflare Worker secrets.
 - Dashboard access uses a signed, HttpOnly, Secure, SameSite=Strict cookie with a seven-day expiry.
 - The dashboard does not store transaction data in browser local storage.
-- The Worker API is read-only; approval and edit actions are not implemented in the app yet.
+- Transaction write actions are authenticated and validated in the Worker; the Notion token remains server-side.

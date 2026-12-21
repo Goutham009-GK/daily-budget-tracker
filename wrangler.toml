@@ -8,3 +8,6 @@ binding = "ASSETS"
 
 # Notion data-source IDs are identifiers, not secrets. The integration token
 # must be added with: npx wrangler secret put NOTION_TOKEN
+
+# Required by Cloudflare's preview deployment command.
+[previews]
