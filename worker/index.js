@@ -168,7 +168,9 @@ async function handleTransactionRequest(request, env, url) {
       properties.Amount = { number: amount };
     }
     if (has('date')) {
-      if (typeof body.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || Number.isNaN(Date.parse(body.date + 'T00:00:00Z'))) {
+      const dateParts = typeof body.date === 'string' ? body.date.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+      const parsedDate = dateParts ? new Date(Date.UTC(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3]))) : null;
+      if (!dateParts || parsedDate.getUTCFullYear() !== Number(dateParts[1]) || parsedDate.getUTCMonth() + 1 !== Number(dateParts[2]) || parsedDate.getUTCDate() !== Number(dateParts[3])) {
         throw new Error('Date must be a valid YYYY-MM-DD date.');
       }
       properties.Date = { date: { start: body.date } };
